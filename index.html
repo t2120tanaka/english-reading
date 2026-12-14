@@ -48,7 +48,7 @@
         </div>
         <div class="flex flex-wrap items-baseline gap-2">
           <h1 class="text-xl font-extrabold tracking-tight">英語リーディング・コーチ</h1>
-          <span class="text-xs text-blue-100 font-medium">英文を見ながら音読＆具体的アドバイス！</span>
+          <span class="text-xs text-blue-100 font-medium">英文を見ながら音読＆本格採点！</span>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -178,8 +178,8 @@
     <!-- 採点中ローディング -->
     <div id="loadingSection" class="hidden bg-white rounded-2xl shadow-sm border border-blue-200 p-8 text-center space-y-3">
       <div class="inline-block w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
-      <p class="font-extrabold text-blue-700 text-lg">あなたの音読データを解析してアドバイスを作成中...</p>
-      <p class="text-xs text-slate-500">単語ごとの発音のコツ・イントネーション・速さ・明瞭さをチェックしています</p>
+      <p class="font-extrabold text-blue-700 text-lg">あなたの音読データを厳密にチェックして採点中...</p>
+      <p class="text-xs text-slate-500">単語ごとの発音精度・イントネーション・速さ・明瞭さをシビアに判定しています</p>
     </div>
 
     <!-- 採点結果セクション -->
@@ -220,7 +220,7 @@
         <!-- 単語ごとの発音判定結果 -->
         <div id="wordMatchBox" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-extrabold text-slate-700">🔍 単語ごとの発音チェック（緑＝バッチリ / オレンジ＝タップして発音確認）</span>
+            <span class="text-xs font-extrabold text-slate-700">🔍 単語ごとの発音チェック（緑＝合格 / オレンジ＝要練習・タップで発音確認）</span>
             <span id="recognizedTextDisplay" class="text-[11px] text-slate-500"></span>
           </div>
           <div id="wordMatchChips" class="flex flex-wrap gap-1.5"></div>
@@ -270,7 +270,7 @@
         <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div>
             <p class="font-extrabold text-slate-800 text-sm sm:text-base">もう一度この英文を練習しますか？</p>
-            <p class="text-xs text-slate-600">アドバイスを意識して前回より上手に読めると、AI先生が全力でほめてくれるよ！</p>
+            <p class="text-xs text-slate-600">オレンジ色の単語を直して前回よりスコアが上がると、AI先生が全力でほめてくれるよ！</p>
           </div>
           <button onclick="practiceAgain()" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-extrabold px-5 py-2.5 rounded-xl shadow-sm transition text-sm">
             🔄 はい、もう一度練習する！
@@ -289,7 +289,7 @@
         <button onclick="closeApiModal()" class="text-slate-400 hover:text-slate-600 font-bold text-xl">&times;</button>
       </div>
       <p class="text-xs text-slate-600 leading-relaxed">
-        標準で<strong>完全無料・APIキー不要</strong>のリアルタイム音声認識＆発音コーチングエンジンが動作します。もし個人でお持ちの Gemini API キー（無料枠あり）を使う場合のみ下に入力してください。
+        標準で<strong>完全無料・APIキー不要</strong>のリアルタイム音声認識＆辛口発音コーチングエンジンが動作します。個人でお持ちの Gemini API キーを使う場合のみ下に入力してください。
       </p>
       <input id="apiKeyInput" type="password" placeholder="空欄のままで無料で使えます" class="w-full p-2.5 border border-slate-300 rounded-xl text-sm font-mono">
       <div class="flex justify-end gap-2">
@@ -629,7 +629,6 @@
       return w.toLowerCase().replace(/[^a-z0-9']/g, '');
     }
 
-    // 単語ごとの具体的な発音指導ルール（小中学生向けに口の動かし方を助言）
     function getWordPronunciationTip(rawWord) {
       const w = normalizeWord(rawWord);
       if (!w) return "";
@@ -664,7 +663,6 @@
       return `「${rawWord}」は強く読む部分（アクセント）を意識して、上の単語ボタンでお手本の音を2回聞いてからマネしてみよう！`;
     }
 
-    // 文の種類に応じたイントネーション指導（↗・↘記号つき）
     function getIntonationGuidance(targetText) {
       const sentences = targetText.match(/[^.!?]+[.!?]+/g) || [targetText];
       const guides = [];
@@ -692,7 +690,6 @@
       return guides;
     }
 
-    // 単語のつながり（リンキング）検出
     function findLinkingTip(targetText) {
       const words = targetText.split(/\s+/).filter(Boolean);
       const vowels = ['a', 'e', 'i', 'o', 'u'];
@@ -737,6 +734,14 @@
       const totalWords = Math.max(1, targetNorms.length);
       const matchRatio = matchedCount / totalWords;
 
+      // 余計な単語・言い間違いのペナルティ比率
+      const extraWordsCount = spokenPool.length;
+
+      // 音声認識の信頼度（confidence）平均
+      const avgConfidence = (metrics.confidences && metrics.confidences.length > 0)
+        ? metrics.confidences.reduce((a, b) => a + b, 0) / metrics.confidences.length
+        : 0.78;
+
       const samples = metrics.volumeSamples || [];
       const avgVol = samples.length ? samples.reduce((a, b) => a + b, 0) / samples.length : 0;
       const maxVol = samples.length ? Math.max(...samples) : 0;
@@ -758,6 +763,8 @@
         matchedCount,
         totalWords,
         matchRatio,
+        extraWordsCount,
+        avgConfidence,
         spokenText: metrics.spokenText,
         avgVol,
         maxVol,
@@ -769,6 +776,7 @@
       };
     }
 
+    // 厳格（辛口）採点エンジン：発音ミス・棒読み・早口・小声をシビアに減点
     function generateRealAcousticResult(targetText, metrics, prevAttempt) {
       const a = analyzeSpeechMetrics(targetText, metrics);
       const intonationGuides = getIntonationGuidance(targetText);
@@ -776,12 +784,12 @@
 
       if (a.isSilent) {
         return {
-          totalScore: 10,
-          overallSummary: "声がほとんど聞き取れませんでした。マイクに近づいて、もう一度声に出して読んでみよう！",
-          pronunciation: { score: 10, comment: "音声が認識できませんでした。まずは「お手本を聞く」で発音を確かめてから声に出してみましょう。" },
-          intonation: { score: 10, comment: intonationGuides[0] || "声の強弱が検出できませんでした。" },
-          speed: { score: 10, comment: "発話が確認できませんでした。" },
-          clarity: { score: 10, comment: "マイクが声を拾えていません。画面上部の「声の大きさ」バーが動くくらいの声量で話してみよう！" },
+          totalScore: 5,
+          overallSummary: "声が聞き取れませんでした。マイクに近づいて、ハッキリ声に出して読んでみよう！",
+          pronunciation: { score: 5, comment: "音声が認識できませんでした。まずは「お手本を聞く」で発音を確かめてから声に出してみましょう。" },
+          intonation: { score: 5, comment: intonationGuides[0] || "声の強弱が検出できませんでした。" },
+          speed: { score: 5, comment: "発話が確認できませんでした。" },
+          clarity: { score: 5, comment: "マイクが声を拾えていません。画面上部の「声の大きさ」バーが半分以上動くくらいの声量で話してみよう！" },
           coachingItems: [
             "「録音スタート」を押したら、ハッキリとした声で英文を読んでから「録音ストップ」を押してください。",
             ...intonationGuides
@@ -792,89 +800,135 @@
         };
       }
 
-      // 1. 単語の発音スコア＆具体的コメント
+      // 1. 単語の発音スコア（基礎点なし・一致率と信頼度で厳格に算出）
       const missedWords = a.wordResults.filter(w => !w.matched).map(w => w.word);
-      let pronScore = Math.round(a.matchRatio * 96 + (a.matchRatio === 1 ? 4 : 0));
-      if (a.spokenText.length === 0 && a.maxVol >= 10) {
-        pronScore = 28;
+      const missedCount = missedWords.length;
+
+      // 一致率に信頼度（発音の明瞭さ係数: 0.75〜1.0）を掛け合わせる
+      const clarityMultiplier = Math.min(1.0, Math.max(0.72, a.avgConfidence));
+      let pronScore = Math.round(a.matchRatio * 100 * clarityMultiplier);
+
+      // 1語でもミスがある場合は厳しく上限キャップをかける（甘やかし防止）
+      if (missedCount === 1) {
+        pronScore = Math.min(86, pronScore);
+      } else if (missedCount === 2) {
+        pronScore = Math.min(72, pronScore);
+      } else if (missedCount >= 3) {
+        pronScore = Math.min(58, pronScore);
       }
-      pronScore = Math.max(15, Math.min(100, pronScore));
+
+      // 余計な単語・言い直しが多い場合の減点
+      if (a.extraWordsCount > 0) {
+        pronScore = Math.max(10, pronScore - a.extraWordsCount * 4);
+      }
+
+      if (a.spokenText.length === 0 && a.maxVol >= 10) {
+        pronScore = 15;
+      }
+      pronScore = Math.max(10, Math.min(100, pronScore));
 
       let pronComment = "";
-      if (pronScore >= 95) {
-        pronComment = `全${a.totalWords}単語すべて正確に英語として認識されました！母音と子音の区別がとてもクリアです。`;
-      } else if (pronScore >= 75) {
+      if (missedCount === 0 && pronScore >= 92) {
+        pronComment = `全${a.totalWords}単語すべて正確に英語として認識されました！発音の精度が非常に高いです。`;
+      } else if (missedCount === 0) {
+        pronComment = `全${a.totalWords}単語とも認識されましたが、いくつかの単語で少し発音が曖昧な箇所がありました。母音・子音をもっとハッキリさせると95点以上が狙えます！`;
+      } else if (missedCount === 1) {
         const targetTip = getWordPronunciationTip(missedWords[0]);
-        pronComment = `${a.totalWords}単語中${a.matchedCount}単語を正しく発音できました。${targetTip}`;
-      } else if (pronScore >= 45) {
-        const targetTip = getWordPronunciationTip(missedWords[0]);
-        pronComment = `聞き取れなかった「${missedWords.slice(0, 3).join(' / ')}」を重点的に直しましょう。${targetTip}`;
+        pronComment = `${a.totalWords}単語中${a.matchedCount}単語は合格ですが、「${missedWords[0]}」の発音が正しく聞き取れませんでした。${targetTip}`;
       } else {
-        pronComment = `英語の単語として正しく聞き取れた部分が少なめでした（${a.matchedCount}/${a.totalWords}語）。まずは「ゆっくり」お手本を聞いて、1語ずつハッキリ発音しましょう。`;
+        const targetTip = getWordPronunciationTip(missedWords[0]);
+        pronComment = `${a.totalWords}単語中${missedCount}単語（「${missedWords.slice(0, 3).join(' / ')}」など）が正しく認識されませんでした。${targetTip}`;
       }
 
-      // 2. イントネーションスコア＆具体的文末矢印アドバイス
-      const dynamicFactor = Math.min(1, a.stdDev / 16);
-      let intoScore = Math.round((dynamicFactor * 45 + a.matchRatio * 55));
-      intoScore = Math.max(20, Math.min(98, intoScore));
+      // 2. イントネーションスコア（基礎点廃止：強弱の標準偏差＋発音一致率の掛け合わせでシビアに判定）
+      const dynamicRatio = Math.min(1.0, a.stdDev / 19); // 標準偏差19以上で満点基準
+      let intoScore = Math.round((dynamicRatio * 65 + 35) * Math.pow(a.matchRatio, 0.8));
+      if (a.stdDev < 8) {
+        intoScore = Math.min(62, intoScore); // 平坦な棒読みは62点以下
+      }
+      intoScore = Math.max(10, Math.min(98, intoScore));
 
       const mainIntoGuide = intonationGuides.join(' ');
       let intoComment = "";
-      if (a.stdDev < 7) {
-        intoComment = `少し平坦な調子（棒読み）になりがちです。${mainIntoGuide}`;
+      if (a.stdDev < 8) {
+        intoComment = `声の高さ・強さに変化が少なく平坦（棒読み）です。${mainIntoGuide}`;
+      } else if (intoScore < 78) {
+        intoComment = `少し抑揚はついていますが、まだメリハリが足りません。${mainIntoGuide}`;
       } else {
-        intoComment = `声に自然な強弱がついています！さらに良くするには、${mainIntoGuide}`;
+        intoComment = `声に自然な強弱とメリハリがあり、英語らしい抑揚が表現できています！さらに磨くには、${mainIntoGuide}`;
       }
 
-      // 3. 読みの速さ・リズム
-      let speedScore = 90;
+      // 3. 読みの速さ・リズム（理想 WPM: 105〜135 を基準に厳しく減点）
+      let speedScore = 95;
       let speedComment = "";
-      if (a.matchRatio < 0.35) {
-        speedScore = Math.max(25, Math.round(a.matchRatio * 100));
-        speedComment = "途中で止まったり読み飛ばした箇所が多いため、まずはゆっくりでも1語ずつ正確に読み切る練習をしましょう。";
-      } else if (a.wpm > 175) {
-        speedScore = Math.max(55, 95 - Math.round((a.wpm - 175) * 0.4));
-        speedComment = `かなり早口（目安: 約${a.wpm}語/分）になっています！急いで読むと語尾の子音が消えやすいので、ピリオドで1秒しっかり休んで読みましょう。`;
-      } else if (a.wpm < 65) {
-        speedScore = Math.max(55, 90 - Math.round((65 - a.wpm) * 0.6));
-        speedComment = `とても慎重にゆっくり（目安: 約${a.wpm}語/分）読めています。慣れてきたら単語と単語の間をつめ、文のまとまりごとにテンポよく読んでみましょう。`;
+      if (a.matchRatio < 0.5) {
+        speedScore = Math.max(15, Math.round(a.matchRatio * 85));
+        speedComment = "正しく読めていない単語が多いため、リズムや速さ以前につっかえが目立ちます。まずは「ゆっくり」で正確に読む練習が必要です。";
+      } else if (a.wpm > 155) {
+        const over = a.wpm - 155;
+        speedScore = Math.max(35, 82 - Math.round(over * 0.6));
+        speedComment = `早口すぎます（目安: 約${a.wpm}語/分）。急いで読むと発音が雑になり減点につながります。お手本の「ふつう」と同じ速さまで落としましょう。`;
+      } else if (a.wpm < 80) {
+        const under = 80 - a.wpm;
+        speedScore = Math.max(35, 82 - Math.round(under * 0.7));
+        speedComment = `読むペースがかなり遅め（目安: 約${a.wpm}語/分）で、単語ごとに途切れています。文のまとまりを意識してもう少しテンポよく読みましょう。`;
       } else {
-        speedScore = Math.min(98, 86 + Math.round(a.matchRatio * 12));
-        speedComment = `ちょうど良いテンポ（目安: 約${a.wpm}語/分）で、聞き手が内容を理解しやすい理想的なスピードです！`;
+        // 80〜155 WPM の範囲内でも理想(120)からのズレと発音一致率で厳密計算
+        const distFromIdeal = Math.abs(120 - a.wpm);
+        speedScore = Math.round((98 - distFromIdeal * 0.45) * Math.pow(a.matchRatio, 0.5));
+        speedComment = speedScore >= 82
+          ? `ちょうど良いテンポ（目安: 約${a.wpm}語/分）で、聞き手が内容を理解しやすい安定したリズムです！`
+          : `テンポ（目安: 約${a.wpm}語/分）は悪くありませんが、途中で少し迷いや不自然な間があります。`;
       }
+      speedScore = Math.max(10, Math.min(98, speedScore));
 
-      // 4. わかりやすさ
-      const volFactor = Math.min(1, a.avgVol / 26);
-      let clarityScore = Math.round(volFactor * 40 + a.matchRatio * 60);
-      clarityScore = Math.max(20, Math.min(100, clarityScore));
+      // 4. わかりやすさ（基礎点廃止：平均音量32以上＋高い発音一致率が必要）
+      const volRatio = Math.min(1.0, a.avgVol / 32);
+      let clarityScore = Math.round((volRatio * 55 + 45) * Math.pow(a.matchRatio, 0.9));
+      if (a.avgVol < 15) {
+        clarityScore = Math.min(58, clarityScore); // 声が小さい場合は58点以下
+      }
+      clarityScore = Math.max(10, Math.min(100, clarityScore));
 
       let clarityComment = "";
-      if (a.avgVol < 12) {
-        clarityComment = "声が少し小さめで口の動きが控えめでした。口を縦・横に大きく開けて、教室の後ろの席まで届けるつもりでハキハキ読もう！";
-      } else if (a.matchRatio >= 0.8) {
-        clarityComment = "声の大きさと口の開き方がバッチリで、聞き手にとって非常に分かりやすい音読です！";
+      if (a.avgVol < 15) {
+        clarityComment = "声が小さくボソボソと聞こえます。相手にはっきり届けるつもりで、口を大きく開けて声量を1.5倍にしましょう！";
+      } else if (missedCount > 0) {
+        clarityComment = `声の大きさは出ていますが、聞き取れない単語（「${missedWords[0]}」など）があるため意味が伝わりにくくなっています。`;
       } else {
-        clarityComment = "声の大きさは十分出ています！あとは聞き取れなかった単語の子音をハッキリ発音すると、さらに伝わりやすくなります。";
+        clarityComment = "声の大きさ・口の動きともにしっかりしており、聞き手にとって非常にクリアで分かりやすい音読です！";
       }
 
-      const totalScore = Math.round(
-        pronScore * 0.45 +
+      // 総合スコア（発音の正確さ55%＋抑揚15%＋速さ15%＋わかりやすさ15%）
+      let totalScore = Math.round(
+        pronScore * 0.55 +
         intoScore * 0.15 +
-        speedScore * 0.20 +
-        clarityScore * 0.20
+        speedScore * 0.15 +
+        clarityScore * 0.15
       );
 
-      let overallSummary = "";
-      if (totalScore >= 92) overallSummary = "素晴らしい音読です！発音・抑揚・リズムすべてが高レベルでまとまっています！";
-      else if (totalScore >= 78) overallSummary = "とても上手に読めました！下の具体的なポイントを意識するとさらにネイティブに近づきます。";
-      else if (totalScore >= 55) overallSummary = "しっかり声に出してチャレンジできました！下の具体的な発音のコツを見て練習しよう。";
-      else overallSummary = "ナイスチャレンジ！まずは下のアドバイスを参考に、お手本をマネするところから始めよう！";
+      // 発音ミスがある場合の総合スコア上限ルール（発音ミスがあるのに80点台後半以上が出ないように制限）
+      if (missedCount === 1) {
+        totalScore = Math.min(79, totalScore);
+      } else if (missedCount === 2) {
+        totalScore = Math.min(68, totalScore);
+      } else if (missedCount >= 3) {
+        totalScore = Math.min(55, totalScore);
+      }
+      totalScore = Math.max(5, Math.min(100, totalScore));
 
-      // 具体的ワンポイント改善コーチングリストを作成
+      let overallSummary = "";
+      if (totalScore >= 90) overallSummary = "文句なしの素晴らしい音読です！全単語を正確に発音し、抑揚・リズムも高水準です！";
+      else if (totalScore >= 80) overallSummary = "よく読めています！80点台突破です。あと少し抑揚と発音のキレを磨けば90点台が見えてきます！";
+      else if (totalScore >= 65) overallSummary = "惜しい！全体的には読めていますが、発音ミスや平坦な部分で減点されています。オレンジ色の単語を直せば一気に80点を超えます！";
+      else if (totalScore >= 45) overallSummary = "まだまだ伸びしろがあります！聞き取れなかった単語が多いため、まずは単語ボタンでお手本の音を確認してから再挑戦しよう。";
+      else overallSummary = "厳しい結果ですが、ここがスタートです！まずは「ゆっくり」お手本を聞いて、1語ずつハッキリ発音する練習をしよう！";
+
+      // 具体的ワンポイント改善コーチングリスト
       const coachingItems = [];
       if (missedWords.length > 0) {
         missedWords.slice(0, 2).forEach(mw => {
-          coachingItems.push(`【発音のコツ】${getWordPronunciationTip(mw)}`);
+          coachingItems.push(`【発音の修正】${getWordPronunciationTip(mw)}`);
         });
       }
       intonationGuides.forEach(ig => {
@@ -883,13 +937,13 @@
       if (linkingTip) {
         coachingItems.push(linkingTip);
       }
-      if (a.wpm > 175) {
-        coachingItems.push("【スピード調整】少し早口になっているので、お手本の「ふつう」と同じ速さに合わせて落ち着いて読んでみましょう。");
-      } else if (a.avgVol < 13) {
-        coachingItems.push("【声の出し方】語尾まで息が続くように、お腹からしっかり声を出してハキハキ読んでみましょう。");
+      if (a.wpm > 155) {
+        coachingItems.push("【スピード注意】早口すぎて減点されています。お手本の「ふつう」と同じ速さに合わせて一呼吸おきながら読みましょう。");
+      } else if (a.avgVol < 15) {
+        coachingItems.push("【声量アップ】声が小さくて減点されています。語尾まで息が続くように、お腹からしっかり声を出しましょう。");
       }
 
-      // 2回目以降の成長判定（前回より実際に良くなった点がある場合のみ大げさに褒める）
+      // 2回目以降の成長判定（前回より実際にスコアが上がった場合のみ全力で褒める）
       let growthPraise = "";
       if (prevAttempt) {
         const diff = totalScore - prevAttempt.totalScore;
@@ -900,10 +954,10 @@
           if (clarityScore > prevAttempt.clarity.score) improvedParts.push(`声の聞き取りやすさ（${prevAttempt.clarity.score}点→${clarityScore}点）`);
           if (intoScore > prevAttempt.intonation.score) improvedParts.push(`抑揚のつけ方（${prevAttempt.intonation.score}点→${intoScore}点）`);
 
-          const detailText = improvedParts.length > 0 ? `特に${improvedParts.join('と')}がグンと伸びています！` : "";
-          growthPraise = `やったー！！大成長です！！前回の${prevAttempt.totalScore}点から一気に【${totalScore}点（+${diff}点アップ）】へレベルアップしましたね！${detailText} アドバイスを意識して直そうとした努力がしっかり音に出ていますよ！！`;
+          const detailText = improvedParts.length > 0 ? `特に${improvedParts.join('と')}がしっかり伸びています！` : "";
+          growthPraise = `やったー！！大成長です！！辛口採点の中で、前回の${prevAttempt.totalScore}点から【${totalScore}点（+${diff}点アップ）】へ見事にランクアップしましたね！${detailText} 課題を直そうとした努力がしっかり結果に出ています！！`;
         } else if (diff === 0 && totalScore >= 85) {
-          growthPraise = `すごい安定感！！前回に続いて${totalScore}点の高スコアをバッチリキープしました！高いレベルで安定して読めるようになっていますよ！！`;
+          growthPraise = `すごい実力！！厳しい基準の中で、前回に続いて${totalScore}点の高スコアをバッチリキープしました！高いレベルで安定していますよ！！`;
         }
       }
 
@@ -935,16 +989,16 @@
         let result;
         if (apiKey) {
           const base64Audio = await blobToBase64(audioBlob);
-          const prompt = `あなたは日本の小・中学校の英語授業をサポートする、優しくて的確な英語リーディング・コーチです。
+          const prompt = `あなたは日本の小・中学校の英語授業をサポートする、指導は丁寧だが採点基準は非常に厳しい（辛口の）英語リーディング・コーチです。
 児童生徒がお手本の英文を音読した実際の音声データを厳密に聴いて採点し、以下のJSON形式のみで出力してください。
-※抽象的な褒め言葉だけでなく、どの単語のどの音をどう発音すべきか（口の形・舌の位置）、どの単語でイントネーションを上げる(↗)か下げる(↘)かを具体的に助言してください。
+※甘やかさず厳格に採点してください：1単語でも発音ミスや抜けがあれば総合スコアは必ず79点以下にし、棒読み・早口・小声があれば容赦なく60点台以下に減点してください。
 
 【お手本の英文】
 "${targetText}"
 
 ${prevAttempt ? `【前回の記録（今回で${attemptHistory.length + 1}回目の練習）】
 前回の総合スコア: ${prevAttempt.totalScore}点
-※今回が前回より実際に良くなっている場合のみ、growthPraise に少し大げさなくらい全力で褒め称える熱いコメントを書いてください（悪化している場合は空文字 "" にしてください）。` : ''}
+※今回が前回より実際に良くなっている場合のみ、growthPraise に少し大げさなくらい全力で褒め称える熱いコメントを書いてください（悪化・横ばいの場合は空文字 "" にしてください）。` : ''}
 
 【出力JSONスキーマ】
 {
@@ -955,7 +1009,7 @@ ${prevAttempt ? `【前回の記録（今回で${attemptHistory.length + 1}回�
   "speed": { "score": 0〜100, "comment": "読みの速さや間の取り方についての評価" },
   "clarity": { "score": 0〜100, "comment": "聞き取りやすさ・声の明瞭さについての評価" },
   "coachingItems": [
-    "【発音のコツ】具体的な単語の発音方法の助言",
+    "【発音の修正】具体的な単語の発音方法の助言",
     "【イントネーション】具体的な抑揚のつけ方の助言"
   ],
   "growthPraise": "前回より実際に良くなった点がある場合のみ大げさに褒めるコメント（なければ空文字）"
@@ -1011,10 +1065,10 @@ ${prevAttempt ? `【前回の記録（今回で${attemptHistory.length + 1}回�
       document.getElementById('overallSummary').textContent = res.overallSummary;
 
       const badge = document.getElementById('rankBadge');
-      if (res.totalScore >= 92) { badge.textContent = 'PERFECT!! 🏆'; badge.className = 'inline-block bg-amber-100 text-amber-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1'; }
-      else if (res.totalScore >= 78) { badge.textContent = 'GREAT JOB! ✨'; badge.className = 'inline-block bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1'; }
-      else if (res.totalScore >= 50) { badge.textContent = 'GOOD TRY! 👍'; badge.className = 'inline-block bg-blue-100 text-blue-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1'; }
-      else { badge.textContent = 'LET\'S PRACTICE! 💪'; badge.className = 'inline-block bg-rose-100 text-rose-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1'; }
+      if (res.totalScore >= 90) { badge.textContent = 'EXCELLENT!! 🏆'; badge.className = 'inline-block bg-amber-100 text-amber-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1'; }
+      else if (res.totalScore >= 80) { badge.textContent = 'GREAT JOB! ✨'; badge.className = 'inline-block bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1'; }
+      else if (res.totalScore >= 65) { badge.textContent = 'GOOD TRY! 👍'; badge.className = 'inline-block bg-blue-100 text-blue-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1'; }
+      else { badge.textContent = 'KEEP PRACTICING! 🔥'; badge.className = 'inline-block bg-rose-100 text-rose-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1'; }
 
       const matchContainer = document.getElementById('wordMatchChips');
       matchContainer.innerHTML = '';
@@ -1028,7 +1082,7 @@ ${prevAttempt ? `【前回の記録（今回で${attemptHistory.length + 1}回�
             span.textContent = `✓ ${item.word}`;
           } else {
             span.className = 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-400 font-bold text-xs sm:text-sm px-2.5 py-1 rounded-lg cursor-pointer';
-            span.textContent = `? ${item.word}`;
+            span.textContent = `✕ ${item.word}`;
             span.title = 'タップしてお手本の発音を聞く';
           }
           matchContainer.appendChild(span);
@@ -1047,7 +1101,6 @@ ${prevAttempt ? `【前回の記録（今回で${attemptHistory.length + 1}回�
       document.getElementById('scoreClarity').textContent = `${res.clarity.score}点`;
       document.getElementById('commentClarity').innerHTML = formatBoldText(res.clarity.comment);
 
-      // 具体的ワンポイントアドバイス描画
       const coachingContainer = document.getElementById('specificCoachingList');
       coachingContainer.innerHTML = '';
       const items = res.coachingItems || (res.improvementTip ? [res.improvementTip] : []);
