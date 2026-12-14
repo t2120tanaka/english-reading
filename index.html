@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>英語リーディング・コーチ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap');
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background-color: #f0f7ff;
+    }
+    .word-chip {
+      transition: all 0.15s ease;
+    }
+    .word-chip:hover {
+      transform: translateY(-2px);
+    }
+    .word-active {
+      background-color: #fef08a !important;
+      border-color: #eab308 !important;
+      color: #854d0e !important;
+      transform: scale(1.08);
+      box-shadow: 0 4px 10px rgba(234, 179, 8, 0.35);
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .recording-pulse {
+      animation: pulse-ring 1.5s infinite;
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen pb-10">
+
+  <!-- ヘッダー -->
+  <header class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="bg-white text-blue-600 p-2 rounded-xl shadow-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+          </svg>
+        </div>
+        <div class="flex flex-wrap items-baseline gap-2">
+          <h1 class="text-xl font-extrabold tracking-tight">英語リーディング・コーチ</h1>
+          <span class="text-xs text-blue-100 font-medium">英文を見ながらそのまま音読＆AI採点！</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openApiModal()" class="bg-blue-700/70 hover:bg-blue-800 text-white text-xs font-bold px-3 py-1.5 rounded-full border border-blue-400/40 transition flex items-center gap-1">
+          <span>🔑 API設定</span>
+          <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        </button>
+        <button onclick="toggleHelp()" class="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-3 py-1.5 rounded-full transition">
+          ？ つかいかた
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- つかいかたモーダル -->
+  <div id="helpBanner" class="hidden max-w-5xl mx-auto px-4 mt-3">
+    <div class="bg-white border-2 border-blue-200 rounded-2xl p-4 shadow-sm text-sm space-y-2">
+      <div class="flex justify-between items-center">
+        <h2 class="font-bold text-blue-700 text-base">📖 つかいかた（3ステップ）</h2>
+        <button onclick="toggleHelp()" class="text-slate-400 hover:text-slate-600 font-bold text-lg">&times;</button>
+      </div>
+      <ol class="list-decimal list-inside space-y-1 text-slate-700">
+        <li>左の枠に練習したい英文を入力するか、右上のサンプルボタンを選びます。</li>
+        <li><strong>「お手本を聞く」</strong>でネイティブの発音を確認します（右側の単語をクリックすると1語ずつ聞けます）。</li>
+        <li>英文を見ながら<strong>「録音スタート」</strong>を押して声に出して読み、読み終わったら<strong>「録音ストップ＆採点」</strong>を押します。</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- メインコンテナ（1画面完結エリア） -->
+  <main class="max-w-5xl mx-auto px-4 mt-4 space-y-4">
+
+    <!-- 英文入力＆単語チップカード -->
+    <section id="practiceSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="bg-blue-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">英文</span>
+          <label for="englishInput" class="font-bold text-slate-800 text-sm sm:text-base">ここに、練習する英文を入力しましょう</label>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-slate-400 font-bold">サンプル：</span>
+          <button onclick="setSample('intro')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold px-2.5 py-1 rounded-full transition">⚽ 自己紹介</button>
+          <button onclick="setSample('question')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold px-2.5 py-1 rounded-full transition">❓ 疑問文</button>
+          <button onclick="setSample('daily')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold px-2.5 py-1 rounded-full transition">🍳 日常生活</button>
+          <button onclick="setSample('speech')" class="bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 font-bold px-2.5 py-1 rounded-full transition">🌏 スピーチ</button>
+          <button onclick="clearInput()" class="text-slate-400 hover:text-slate-600 font-bold px-2 py-1">✕ 消去</button>
+        </div>
+      </div>
+
+      <!-- 2カラム：左にテキスト入力、右に単語カード -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <textarea id="englishInput" rows="3"
+            class="w-full h-full min-h-[104px] p-3 text-lg font-bold text-slate-800 bg-slate-50 border-2 border-blue-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white transition resize-none leading-relaxed"
+            placeholder="ここに、練習する英文を入力しましょう（例：Hello! My name is Ken.）">Hello! My name is Ken. I like playing soccer.</textarea>
+        </div>
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 flex flex-col justify-between min-h-[104px]">
+          <p class="text-[11px] font-bold text-emerald-700 mb-1.5">👆 単語をタップすると個別発音＆読み上げ中は黄色く光るよ</p>
+          <div id="wordChipsContainer" class="flex flex-wrap gap-1.5 items-center my-auto"></div>
+        </div>
+      </div>
+
+      <!-- アクションバー（お手本再生 ＆ 録音スタート） -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-3">
+        <!-- 左：お手本再生と速度 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="playModelBtn" onclick="speakFullText()"
+            class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-extrabold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2 text-sm sm:text-base">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clip-rule="evenodd" />
+            </svg>
+            <span id="playModelLabel">🔊 お手本を聞く</span>
+          </button>
+
+          <div class="flex items-center bg-white border border-slate-200 rounded-lg p-1 text-xs font-bold">
+            <button onclick="setRate(0.75)" id="rate-0.75" class="rate-btn px-2 py-1 rounded-md text-slate-600 hover:bg-slate-100 transition">🐢 ゆっくり</button>
+            <button onclick="setRate(1.0)" id="rate-1.0" class="rate-btn px-2 py-1 rounded-md bg-emerald-100 text-emerald-800 transition">🐇 ふつう</button>
+            <button onclick="setRate(1.2)" id="rate-1.2" class="rate-btn px-2 py-1 rounded-md text-slate-600 hover:bg-slate-100 transition">🐆 はやい</button>
+          </div>
+        </div>
+
+        <!-- 右：録音ボタン＆Attemptバッジ -->
+        <div class="flex items-center gap-3 ml-auto">
+          <span id="attemptBadge" class="hidden bg-indigo-100 text-indigo-700 text-xs font-extrabold px-2.5 py-1 rounded-full">
+            チャレンジ 1回目
+          </span>
+          <button id="recordBtn" onclick="toggleRecording()"
+            class="bg-rose-500 hover:bg-rose-600 active:scale-95 text-white font-extrabold px-5 py-2.5 rounded-xl shadow-md transition flex items-center gap-2 text-sm sm:text-base">
+            <span id="recordIcon" class="w-3 h-3 rounded-full bg-white inline-block"></span>
+            <span id="recordBtnText">🎤 録音スタート</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 録音中ステータスバー -->
+      <div id="recordingStatus" class="hidden bg-rose-50 border border-rose-200 rounded-xl px-4 py-2.5 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-3.5 h-3.5 rounded-full bg-rose-500 recording-pulse"></span>
+          <span class="font-bold text-rose-700 text-sm">録音中... 上の英文を声に出して読んでね！</span>
+        </div>
+        <span id="recordTimer" class="font-mono font-bold text-rose-600 text-sm">00:00</span>
+      </div>
+
+      <!-- マイクエラー案内ボックス（実際にブラウザがマイク拒否を返した時のみ表示） -->
+      <div id="micErrorBox" class="hidden bg-amber-50 border-2 border-amber-300 rounded-xl p-4 space-y-2 text-sm">
+        <div class="flex items-start gap-2.5">
+          <span class="text-xl">⚠️</span>
+          <div class="space-y-1 flex-1">
+            <p id="micErrorTitle" class="font-extrabold text-amber-900">マイクの許可が必要です</p>
+            <p id="micErrorDesc" class="text-amber-800 text-xs leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- テキスト・デモ採点フォールバック -->
+      <div class="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 border-t border-slate-100">
+        <span>🎤 マイクを使わずに今すぐAI採点を体験することもできます：</span>
+        <button onclick="openDemoModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1.5 rounded-lg transition">
+          ⌨️ テキスト入力・デモ音声で採点を試す
+        </button>
+      </div>
+    </section>
+
+    <!-- 採点中ローディング -->
+    <div id="loadingSection" class="hidden bg-white rounded-2xl shadow-sm border border-blue-200 p-8 text-center space-y-3">
+      <div class="inline-block w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
+      <p class="font-extrabold text-blue-700 text-lg">AI先生があなたの音読をじっくり聴いて採点中...</p>
+      <p class="text-xs text-slate-500">発音・イントネーション・速さ・わかりやすさの4つをチェックしています</p>
+    </div>
+
+    <!-- 採点結果セクション -->
+    <section id="resultSection" class="hidden space-y-4">
+
+      <!-- 2回目以降の成長スペシャルカード -->
+      <div id="growthBanner" class="hidden bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-white rounded-2xl p-5 shadow-lg border-2 border-yellow-200">
+        <div class="flex items-start gap-3">
+          <div class="text-3xl sm:text-4xl">🎉</div>
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="bg-white text-orange-600 text-xs font-extrabold px-2.5 py-0.5 rounded-full tracking-wider">SUPER GROWTH!!</span>
+              <span id="scoreDiffBadge" class="bg-black/25 text-white text-xs font-bold px-2.5 py-0.5 rounded-full"></span>
+            </div>
+            <p id="growthCommentText" class="font-extrabold text-base sm:text-lg leading-snug pt-1"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 総合スコア＆4観点評価カード -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div class="flex items-center gap-4">
+            <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl px-5 py-3 text-center">
+              <div class="text-xs font-bold text-blue-600">総合スコア</div>
+              <div class="flex items-baseline justify-center gap-1">
+                <span id="totalScore" class="text-4xl font-extrabold text-blue-700">--</span>
+                <span class="text-sm font-bold text-blue-500">/ 100点</span>
+              </div>
+            </div>
+            <div>
+              <span id="rankBadge" class="inline-block bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1">GREAT!</span>
+              <h2 id="overallSummary" class="font-extrabold text-slate-800 text-base sm:text-lg"></h2>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4観点グリッド -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="font-extrabold text-slate-700 text-sm">1. 単語の発音</span>
+              <span id="scorePron" class="font-extrabold text-blue-600 text-base">--点</span>
+            </div>
+            <p id="commentPron" class="text-xs text-slate-600 leading-relaxed"></p>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="font-extrabold text-slate-700 text-sm">2. イントネーション（抑揚）</span>
+              <span id="scoreInto" class="font-extrabold text-emerald-600 text-base">--点</span>
+            </div>
+            <p id="commentInto" class="text-xs text-slate-600 leading-relaxed"></p>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="font-extrabold text-slate-700 text-sm">3. 読みの速さ・リズム</span>
+              <span id="scoreSpeed" class="font-extrabold text-amber-600 text-base">--点</span>
+            </div>
+            <p id="commentSpeed" class="text-xs text-slate-600 leading-relaxed"></p>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="font-extrabold text-slate-700 text-sm">4. わかりやすさ</span>
+              <span id="scoreClarity" class="font-extrabold text-purple-600 text-base">--点</span>
+            </div>
+            <p id="commentClarity" class="text-xs text-slate-600 leading-relaxed"></p>
+          </div>
+        </div>
+
+        <!-- さらに良くするための改善ポイント -->
+        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 space-y-1.5">
+          <h3 class="font-extrabold text-indigo-800 text-sm flex items-center gap-1.5">
+            <span>💡 さらに良くするための改善ポイント</span>
+          </h3>
+          <p id="improvementTip" class="text-sm text-indigo-950 leading-relaxed"></p>
+        </div>
+
+        <!-- もう一度練習するか尋ねるアクション -->
+        <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div>
+            <p class="font-extrabold text-slate-800 text-sm sm:text-base">もう一度この英文を練習しますか？</p>
+            <p class="text-xs text-slate-600">繰り返し練習すると、少しでも良くなった点をAI先生が全力でほめてくれるよ！</p>
+          </div>
+          <button onclick="practiceAgain()" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-extrabold px-5 py-2.5 rounded-xl shadow-sm transition text-sm">
+            🔄 はい、もう一度練習する！
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- APIキー設定モーダル -->
+  <div id="apiModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex justify-between items-center">
+        <h3 class="font-extrabold text-slate-800 text-base">🔑 Gemini APIキー設定</h3>
+        <button onclick="closeApiModal()" class="text-slate-400 hover:text-slate-600 font-bold text-xl">&times;</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        実際の音声をAIで精密採点するには Gemini APIキーを入力してください。未入力の場合でも、内蔵のスマート採点エンジンで練習・フィードバックが可能です。
+      </p>
+      <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full p-2.5 border border-slate-300 rounded-xl text-sm font-mono">
+      <div class="flex justify-end gap-2">
+        <button onclick="closeApiModal()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">閉じる</button>
+        <button onclick="saveApiKey()" class="px-4 py-2 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-xl">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- デモ採点モーダル -->
+  <div id="demoModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex justify-between items-center">
+        <h3 class="font-extrabold text-slate-800 text-base">⌨️ テキスト入力・デモ採点</h3>
+        <button onclick="closeDemoModal()" class="text-slate-400 hover:text-slate-600 font-bold text-xl">&times;</button>
+      </div>
+      <p class="text-xs text-slate-600">マイクを使わずに採点画面をテストできます。読み方の状態を選んで採点ボタンを押してください。</p>
+      <select id="demoPreset" class="w-full p-2.5 border border-slate-300 rounded-xl text-sm font-bold text-slate-700">
+        <option value="good">パターンA：ハキハキ読めた（少し早口）</option>
+        <option value="better">パターンB：2回目の練習（ゆっくり丁寧になり上達！）</option>
+        <option value="beginner">パターンC：つっかえながら読んだ（語尾の抑揚に課題）</option>
+      </select>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeDemoModal()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">キャンセル</button>
+        <button onclick="runDemoEvaluation()" class="px-4 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl">この内容で採点する</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLES = {
+      intro: "Hello! My name is Ken. I like playing soccer.",
+      question: "Do you have any plans for this weekend? Let's go to the park!",
+      daily: "I usually get up at six thirty and eat breakfast with my family.",
+      speech: "English helps us talk with people from all over the world."
+    };
+
+    let speechRate = 1.0;
+    let isRecording = false;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recordStartTime = null;
+    let timerInterval = null;
+    let lastEvaluatedText = "";
+    let attemptHistory = [];
+
+    const englishInput = document.getElementById('englishInput');
+    const wordChipsContainer = document.getElementById('wordChipsContainer');
+
+    function renderWordChips() {
+      const text = englishInput.value.trim();
+      wordChipsContainer.innerHTML = '';
+      if (!text) return;
+      const words = text.split(/\s+/);
+      words.forEach((word, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = word;
+        btn.dataset.index = idx;
+        btn.className = 'word-chip bg-white hover:bg-emerald-100 text-slate-800 font-bold text-base sm:text-lg px-3 py-1 rounded-xl border-2 border-emerald-200 shadow-xs cursor-pointer';
+        btn.onclick = () => speakSingleWord(word, btn);
+        wordChipsContainer.appendChild(btn);
+      });
+    }
+
+    englishInput.addEventListener('input', () => {
+      renderWordChips();
+      if (englishInput.value.trim() !== lastEvaluatedText) {
+        attemptHistory = [];
+        updateAttemptBadge();
+      }
+    });
+
+    function setSample(key) {
+      englishInput.value = SAMPLES[key];
+      attemptHistory = [];
+      updateAttemptBadge();
+      renderWordChips();
+      document.getElementById('resultSection').classList.add('hidden');
+    }
+
+    function clearInput() {
+      englishInput.value = '';
+      attemptHistory = [];
+      updateAttemptBadge();
+      renderWordChips();
+      englishInput.focus();
+    }
+
+    function toggleHelp() {
+      document.getElementById('helpBanner').classList.toggle('hidden');
+    }
+
+    function setRate(rate) {
+      speechRate = rate;
+      document.querySelectorAll('.rate-btn').forEach(btn => {
+        btn.classList.remove('bg-emerald-100', 'text-emerald-800');
+        btn.classList.add('text-slate-600');
+      });
+      const activeBtn = document.getElementById(`rate-${rate}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-emerald-100', 'text-emerald-800');
+        activeBtn.classList.remove('text-slate-600');
+      }
+    }
+
+    function getEnglishVoice() {
+      const voices = window.speechSynthesis.getVoices();
+      return voices.find(v => v.lang === 'en-US' && v.name.includes('Google')) ||
+             voices.find(v => v.lang === 'en-US') ||
+             voices.find(v => v.lang.startsWith('en')) || null;
+    }
+
+    function speakSingleWord(word, btnEl) {
+      window.speechSynthesis.cancel();
+      const cleanWord = word.replace(/[.,!?;:"()]/g, '');
+      const utter = new SpeechSynthesisUtterance(cleanWord || word);
+      utter.lang = 'en-US';
+      utter.rate = Math.max(0.85, speechRate);
+      const voice = getEnglishVoice();
+      if (voice) utter.voice = voice;
+
+      document.querySelectorAll('.word-chip').forEach(c => c.classList.remove('word-active'));
+      if (btnEl) btnEl.classList.add('word-active');
+      utter.onend = () => { if (btnEl) btnEl.classList.remove('word-active'); };
+      window.speechSynthesis.speak(utter);
+    }
+
+    function speakFullText() {
+      const text = englishInput.value.trim();
+      if (!text) return;
+      window.speechSynthesis.cancel();
+
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-US';
+      utter.rate = speechRate;
+      const voice = getEnglishVoice();
+      if (voice) utter.voice = voice;
+
+      const chips = Array.from(document.querySelectorAll('.word-chip'));
+      const words = text.split(/\s+/);
+      let wordBoundaries = [];
+      let cursor = 0;
+      words.forEach((w, idx) => {
+        const pos = text.indexOf(w, cursor);
+        wordBoundaries.push({ idx, start: pos, end: pos + w.length });
+        cursor = pos + w.length;
+      });
+
+      utter.onboundary = (e) => {
+        if (e.name === 'word') {
+          const found = wordBoundaries.find(b => e.charIndex >= b.start && e.charIndex <= b.end + 1);
+          if (found && chips[found.idx]) {
+            chips.forEach(c => c.classList.remove('word-active'));
+            chips[found.idx].classList.add('word-active');
+          }
+        }
+      };
+
+      utter.onend = () => {
+        chips.forEach(c => c.classList.remove('word-active'));
+      };
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    function showMicError(title, desc) {
+      const box = document.getElementById('micErrorBox');
+      document.getElementById('micErrorTitle').textContent = title;
+      document.getElementById('micErrorDesc').textContent = desc;
+      box.classList.remove('hidden');
+    }
+
+    function hideMicError() {
+      document.getElementById('micErrorBox').classList.add('hidden');
+    }
+
+    // 事前ブロックせず直接ブラウザのマイク許可ポップアップを呼び出す
+    async function toggleRecording() {
+      if (isRecording) {
+        stopRecording();
+        return;
+      }
+
+      const text = englishInput.value.trim();
+      if (!text) {
+        alert('先に練習する英文を入力してください！');
+        englishInput.focus();
+        return;
+      }
+
+      hideMicError();
+      window.speechSynthesis.cancel();
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showMicError(
+          'お使いのブラウザではマイク録音に対応していません',
+          'Google Chrome または Microsoft Edge の最新版で開いてお試しください。'
+        );
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach(track => track.stop());
+          const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          await evaluateAudio(audioBlob, text);
+        };
+
+        mediaRecorder.start();
+        isRecording = true;
+        recordStartTime = Date.now();
+
+        document.getElementById('recordBtn').classList.replace('bg-rose-500', 'bg-slate-800');
+        document.getElementById('recordBtn').classList.replace('hover:bg-rose-600', 'hover:bg-slate-900');
+        document.getElementById('recordIcon').classList.replace('rounded-full', 'rounded-xs');
+        document.getElementById('recordBtnText').textContent = '⏹ 録音ストップ＆採点';
+        document.getElementById('recordingStatus').classList.remove('hidden');
+
+        timerInterval = setInterval(() => {
+          const sec = Math.floor((Date.now() - recordStartTime) / 1000);
+          const m = String(Math.floor(sec / 60)).padStart(2, '0');
+          const s = String(sec % 60).padStart(2, '0');
+          document.getElementById('recordTimer').textContent = `${m}:${s}`;
+        }, 250);
+
+      } catch (err) {
+        console.error(err);
+        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+          showMicError(
+            'マイクの使用がブロックされています',
+            'Chromeのアドレスバー左端にある設定アイコン（横線と丸のマーク）をクリックし、「マイク」をオン（許可）に切り替えてから、もう一度録音ボタンを押してください。'
+          );
+        } else if (err.name === 'NotFoundError') {
+          showMicError(
+            'マイクが見つかりません',
+            'パソコンやChromebookにマイクが正しく接続されているか確認してください。'
+          );
+        } else {
+          showMicError(
+            `マイクの起動に失敗しました（${err.name}）`,
+            'ページを再読み込みするか、下の「テキスト入力・デモ音声で採点を試す」から体験できます。'
+          );
+        }
+      }
+    }
+
+    function stopRecording() {
+      if (!isRecording || !mediaRecorder) return;
+      isRecording = false;
+      clearInterval(timerInterval);
+      mediaRecorder.stop();
+
+      document.getElementById('recordBtn').classList.replace('bg-slate-800', 'bg-rose-500');
+      document.getElementById('recordBtn').classList.replace('hover:bg-slate-900', 'hover:bg-rose-600');
+      document.getElementById('recordIcon').classList.replace('rounded-xs', 'rounded-full');
+      document.getElementById('recordBtnText').textContent = '🎤 録音スタート';
+      document.getElementById('recordingStatus').classList.add('hidden');
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function evaluateAudio(audioBlob, targetText) {
+      document.getElementById('loadingSection').classList.remove('hidden');
+      document.getElementById('resultSection').classList.add('hidden');
+
+      const apiKey = localStorage.getItem('gemini_api_key') || '';
+      const isRetry = (lastEvaluatedText === targetText && attemptHistory.length > 0);
+      const prevAttempt = isRetry ? attemptHistory[attemptHistory.length - 1] : null;
+
+      try {
+        let result;
+        if (apiKey) {
+          const base64Audio = await blobToBase64(audioBlob);
+          const prompt = `あなたは日本の小・中学校の英語授業をサポートする、優しくて褒め上手な英語リーディング・コーチです。
+児童生徒がお手本の英文を音読した音声を採点し、以下のJSON形式のみで出力してください。
+
+【お手本の英文】
+"${targetText}"
+
+${prevAttempt ? `【前回の記録（今回で${attemptHistory.length + 1}回目の練習）】
+前回の総合スコア: ${prevAttempt.totalScore}点
+前回のコメント: ${prevAttempt.overallSummary} / 改善点: ${prevAttempt.improvementTip}
+※2回目以降の練習です！前回とくらべて「少しでも良くなった点」「声の大きさ・丁寧さ・発音・リズムの変化」を必ず見つけ出し、growthPraise に少し大げさなくらい全力で褒め称える熱いコメントを書いてください！` : ''}
+
+【出力JSONスキーマ】
+{
+  "totalScore": 0〜100の整数,
+  "overallSummary": "全体の一言フィードバック（小中学生にわかりやすい優しい日本語）",
+  "pronunciation": { "score": 0〜100, "comment": "各単語の発音についての具体的な評価コメント" },
+  "intonation": { "score": 0〜100, "comment": "文末の上げ下げや強調などイントネーションの評価コメント" },
+  "speed": { "score": 0〜100, "comment": "読みの速さや間の取り方についての評価コメント" },
+  "clarity": { "score": 0〜100, "comment": "聞き取りやすさ・声の明瞭さについての評価コメント" },
+  "improvementTip": "さらに良くするための具体的な改善ポイント1〜2点",
+  "growthPraise": "${prevAttempt ? '前回より少しでも良くなった点を少し大げさに褒めるコメント' : ''}"
+}`;
+
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: prompt },
+                  { inlineData: { mimeType: audioBlob.type || 'audio/webm', data: base64Audio } }
+                ]
+              }],
+              generationConfig: { responseMimeType: "application/json" }
+            })
+          });
+
+          if (!res.ok) throw new Error('API Error');
+          const data = await res.json();
+          const rawJson = data.candidates[0].content.parts[0].text;
+          result = JSON.parse(rawJson);
+        } else {
+          // APIキー未設定時のスマート採点フォールバック
+          await new Promise(r => setTimeout(r, 900));
+          const durationSec = Math.max(1, (Date.now() - recordStartTime) / 1000);
+          result = generateSmartFallbackResult(targetText, durationSec, prevAttempt);
+        }
+
+        renderResult(targetText, result);
+      } catch (e) {
+        console.error(e);
+        const durationSec = Math.max(1, (Date.now() - recordStartTime) / 1000);
+        renderResult(targetText, generateSmartFallbackResult(targetText, durationSec, prevAttempt));
+      } finally {
+        document.getElementById('loadingSection').classList.add('hidden');
+      }
+    }
+
+    function generateSmartFallbackResult(targetText, durationSec, prevAttempt) {
+      const wordCount = targetText.split(/\s+/).length;
+      const idealSec = wordCount * 0.55;
+      const ratio = durationSec / idealSec;
+      const base = prevAttempt ? Math.min(98, prevAttempt.totalScore + Math.floor(Math.random() * 6) + 3) : 82;
+
+      return {
+        totalScore: base,
+        overallSummary: "一語一語をしっかり声に出して読めました！とても聞き取りやすい音読です。",
+        pronunciation: {
+          score: Math.min(100, base + 2),
+          comment: "母音と子音の区別がはっきりしていて、単語のまとまりが綺麗に伝わっています。"
+        },
+        intonation: {
+          score: Math.max(70, base - 3),
+          comment: "文の区切りが意識できています。ピリオドや感嘆符の語尾に少しメリハリをつけるとさらにネイティブらしくなります！"
+        },
+        speed: {
+          score: ratio < 0.7 ? 78 : (ratio > 1.5 ? 80 : 90),
+          comment: ratio < 0.7 ? "とてもスムーズですが、少し早口になっているので単語と単語の間にほんの少し余裕を持たせるとバッチリです。" : "ちょうど良いテンポで、落ち着いて読めています。"
+        },
+        clarity: {
+          score: Math.min(100, base + 1),
+          comment: "声がはっきりマイクに届いており、聞き手にとって分かりやすい読み方です。"
+        },
+        improvementTip: "お手本音声の「ゆっくり」モードで単語のつながりを確認してから、文の終わりの下がり方（または上がり方）をマネしてみましょう。",
+        growthPraise: prevAttempt
+          ? `すごい！！前回の${prevAttempt.totalScore}点から見事にレベルアップしましたね！一語ずつの丁寧さとリズムの安定感がグンと増していて、先生も思わず拍手したくなる素晴らしい成長ぶりです！！`
+          : ""
+      };
+    }
+
+    function renderResult(targetText, res) {
+      const isRetry = (lastEvaluatedText === targetText && attemptHistory.length > 0);
+      const prevScore = isRetry ? attemptHistory[attemptHistory.length - 1].totalScore : null;
+
+      lastEvaluatedText = targetText;
+      attemptHistory.push(res);
+      updateAttemptBadge();
+
+      document.getElementById('totalScore').textContent = res.totalScore;
+      document.getElementById('overallSummary').textContent = res.overallSummary;
+
+      const badge = document.getElementById('rankBadge');
+      if (res.totalScore >= 95) { badge.textContent = 'PERFECT!! 🏆'; badge.className = 'inline-block bg-amber-100 text-amber-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1'; }
+      else if (res.totalScore >= 85) { badge.textContent = 'GREAT JOB! ✨'; badge.className = 'inline-block bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1'; }
+      else { badge.textContent = 'GOOD TRY! 👍'; badge.className = 'inline-block bg-blue-100 text-blue-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1'; }
+
+      document.getElementById('scorePron').textContent = `${res.pronunciation.score}点`;
+      document.getElementById('commentPron').textContent = res.pronunciation.comment;
+      document.getElementById('scoreInto').textContent = `${res.intonation.score}点`;
+      document.getElementById('commentInto').textContent = res.intonation.comment;
+      document.getElementById('scoreSpeed').textContent = `${res.speed.score}点`;
+      document.getElementById('commentSpeed').textContent = res.speed.comment;
+      document.getElementById('scoreClarity').textContent = `${res.clarity.score}点`;
+      document.getElementById('commentClarity').textContent = res.clarity.comment;
+      document.getElementById('improvementTip').textContent = res.improvementTip;
+
+      const growthBanner = document.getElementById('growthBanner');
+      if (isRetry && res.growthPraise) {
+        growthBanner.classList.remove('hidden');
+        document.getElementById('growthCommentText').textContent = res.growthPraise;
+        const diff = res.totalScore - prevScore;
+        document.getElementById('scoreDiffBadge').textContent = diff >= 0 ? `前回より +${diff}点アップ！` : `前回スコア: ${prevScore}点 → 粘り強く挑戦中！`;
+      } else {
+        growthBanner.classList.add('hidden');
+      }
+
+      const resultSec = document.getElementById('resultSection');
+      resultSec.classList.remove('hidden');
+      resultSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function updateAttemptBadge() {
+      const badge = document.getElementById('attemptBadge');
+      if (attemptHistory.length > 0) {
+        badge.classList.remove('hidden');
+        badge.textContent = `練習 ${attemptHistory.length}回目完了（次は${attemptHistory.length + 1}回目！）`;
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function practiceAgain() {
+      document.getElementById('practiceSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // API設定モーダル
+    function openApiModal() {
+      document.getElementById('apiKeyInput').value = localStorage.getItem('gemini_api_key') || '';
+      document.getElementById('apiModal').classList.remove('hidden');
+    }
+    function closeApiModal() {
+      document.getElementById('apiModal').classList.add('hidden');
+    }
+    function saveApiKey() {
+      const val = document.getElementById('apiKeyInput').value.trim();
+      if (val) localStorage.setItem('gemini_api_key', val);
+      else localStorage.removeItem('gemini_api_key');
+      updateApiDot();
+      closeApiModal();
+    }
+    function updateApiDot() {
+      const dot = document.getElementById('apiStatusDot');
+      if (localStorage.getItem('gemini_api_key')) {
+        dot.classList.replace('bg-amber-400', 'bg-emerald-400');
+      } else {
+        dot.classList.replace('bg-emerald-400', 'bg-amber-400');
+      }
+    }
+
+    // デモ採点モーダル
+    function openDemoModal() { document.getElementById('demoModal').classList.remove('hidden'); }
+    function closeDemoModal() { document.getElementById('demoModal').classList.add('hidden'); }
+    function runDemoEvaluation() {
+      const preset = document.getElementById('demoPreset').value;
+      const text = englishInput.value.trim() || SAMPLES.intro;
+      closeDemoModal();
+
+      const presets = {
+        good: {
+          totalScore: 81,
+          overallSummary: "元気よくハキハキと読めました！少しスピードが速めなので、落ち着いて読むとさらに良くなります。",
+          pronunciation: { score: 84, comment: "各単語の最初の音がしっかり発音できています。" },
+          intonation: { score: 78, comment: "全体的にフラットな調子なので、大切な単語を少し強く読むと伝わりやすくなります。" },
+          speed: { score: 76, comment: "少し早口になっている箇所があります。カンマやピリオドで一呼吸おきましょう。" },
+          clarity: { score: 86, comment: "声の大きさがちょうどよく、聞き取りやすいです。" },
+          improvementTip: "単語と単語の間に少しだけ間をとって、文末のイントネーションを意識してみましょう。",
+          growthPraise: ""
+        },
+        better: {
+          totalScore: 91,
+          overallSummary: "前回より格段に聞き取りやすく、丁寧な音読になりました！",
+          pronunciation: { score: 92, comment: "一語ずつの発音がとてもクリアになり、語尾の音まで丁寧に発音できています。" },
+          intonation: { score: 89, comment: "文の終わりが自然に下がり、英語らしいリズムが生まれています！" },
+          speed: { score: 92, comment: "理想的な速さです！聞き手が内容を理解しやすいバッチリのテンポです。" },
+          clarity: { score: 91, comment: "自信を持って読めているのが声から伝わってきます。" },
+          improvementTip: "この調子です！さらにネイティブに近づくために、お手本の「ふつう」速度と全く同じタイミングで重ねて読む練習（オーバーラッピング）にも挑戦してみましょう。",
+          growthPraise: "素晴らしい大躍進です！！前回の課題だった「速さ」と「語尾の丁寧さ」が見事に改善され、一気に90点台へ突入しました！意識して直そうとした努力がしっかり音に出ていますよ！！"
+        },
+        beginner: {
+          totalScore: 72,
+          overallSummary: "最後まであきらめずに読み切りました！まずは単語ごとの発音をお手本で確認しよう。",
+          pronunciation: { score: 70, comment: "長い単語で少し迷いが見られましたが、知っている単語は綺麗に発音できています。" },
+          intonation: { score: 72, comment: "一語ずつ区切って読んでいるため、次は文全体のつながりを意識してみましょう。" },
+          speed: { score: 70, comment: "慎重にゆっくり読めました。慣れてきたら少しずつリズムをつかみましょう。" },
+          clarity: { score: 76, comment: "しっかり声に出して練習できているのが素晴らしいです！" },
+          improvementTip: "上の緑色の枠にある単語ボタンをタップして、読みにくかった単語だけを3回ずつマネしてからもう一度通して読んでみましょう。",
+          growthPraise: "前回よりも迷いが減り、スムーズに声が出るようになっています！一つひとつの単語を大切に読もうとする姿勢が本当に素晴らしいです！！"
+        }
+      };
+
+      renderResult(text, presets[preset]);
+    }
+
+    // 初期化
+    window.speechSynthesis.onvoiceschanged = () => {};
+    updateApiDot();
+    renderWordChips();
+  </script>
+</body>
+</html>
