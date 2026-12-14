@@ -38,7 +38,7 @@
 
   <!-- ヘッダー -->
   <header class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-3">
         <div class="bg-white text-blue-600 p-2 rounded-xl shadow-sm">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -48,12 +48,21 @@
         </div>
         <div class="flex flex-wrap items-baseline gap-2">
           <h1 class="text-xl font-extrabold tracking-tight">英語リーディング・コーチ</h1>
-          <span class="text-xs text-blue-100 font-medium">英文を見ながら音読＆本格採点！</span>
+          <span class="text-xs text-blue-100 font-medium">学年・レベル別音読トレーニング</span>
         </div>
       </div>
+
+      <!-- 今日の学習記録・自己ベストバー -->
       <div class="flex items-center gap-2">
-        <button onclick="openApiModal()" class="bg-blue-700/70 hover:bg-blue-800 text-white text-xs font-bold px-3 py-1.5 rounded-full border border-blue-400/40 transition flex items-center gap-1" title="APIキー不要・無料でそのまま使えます">
-          <span>⚙️ 詳細設定</span>
+        <div class="bg-white/15 border border-white/25 rounded-full px-3 py-1 flex items-center gap-3 text-xs font-extrabold">
+          <span title="今日の練習回数">🎤 <span id="statCount">0</span>回</span>
+          <span class="text-white/40">|</span>
+          <span title="今日の最高スコア">👑 自己ベスト: <span id="statBest">--</span>点</span>
+          <span class="text-white/40">|</span>
+          <span title="90点以上の達成回数">🏆 <span id="statHigh">0</span></span>
+        </div>
+        <button onclick="openApiModal()" class="bg-blue-700/70 hover:bg-blue-800 text-white text-xs font-bold px-2.5 py-1.5 rounded-full border border-blue-400/40 transition" title="詳細設定">
+          ⚙️
         </button>
         <button onclick="toggleHelp()" class="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-3 py-1.5 rounded-full transition">
           ？ つかいかた
@@ -70,7 +79,7 @@
         <button onclick="toggleHelp()" class="text-slate-400 hover:text-slate-600 font-bold text-lg">&times;</button>
       </div>
       <ol class="list-decimal list-inside space-y-1 text-slate-700">
-        <li>左の枠に練習したい英文を入力するか、右上のサンプルボタンを選びます。</li>
+        <li>学年・レベル別のサンプルを選ぶか、左の枠に練習したい英文を入力します（レベルに応じて採点の厳しさが自動で変わります）。</li>
         <li><strong>「お手本を聞く」</strong>でネイティブの発音を確認します（右側の単語をクリックすると1語ずつ聞けます）。</li>
         <li>英文を見ながら<strong>「録音スタート」</strong>を押して声に出して読み、読み終わったら<strong>「録音ストップ＆採点」</strong>を押します。</li>
       </ol>
@@ -80,22 +89,49 @@
   <!-- メインコンテナ -->
   <main class="max-w-5xl mx-auto px-4 mt-4 space-y-4">
 
-    <!-- 英文入力＆単語チップカード -->
+    <!-- 英文入力＆学年別サンプル＆単語チップカード -->
     <section id="practiceSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+
+      <!-- 上段：ラベル ＋ レベル選択 ＋ 先生用課題URL作成 -->
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="bg-blue-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">英文</span>
           <label for="englishInput" class="font-bold text-slate-800 text-sm sm:text-base">ここに、練習する英文を入力しましょう</label>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5 text-xs">
-          <span class="text-slate-400 font-bold">サンプル：</span>
-          <button onclick="setSample('intro')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold px-2.5 py-1 rounded-full transition">⚽ 自己紹介</button>
-          <button onclick="setSample('question')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold px-2.5 py-1 rounded-full transition">❓ 疑問文</button>
-          <button onclick="setSample('daily')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold px-2.5 py-1 rounded-full transition">🍳 日常生活</button>
-          <button onclick="setSample('speech')" class="bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 font-bold px-2.5 py-1 rounded-full transition">🌏 スピーチ</button>
-          <button onclick="clearInput()" class="text-slate-400 hover:text-slate-600 font-bold px-2 py-1">✕ 消去</button>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1">
+            <span class="text-[11px] font-extrabold text-slate-600">採点レベル：</span>
+            <select id="levelSelect" onchange="onLevelChange()" class="bg-transparent text-xs font-extrabold text-blue-700 focus:outline-none cursor-pointer">
+              <option value="elem">🌱 小学5・6年（やさしめ採点）</option>
+              <option value="jh1" selected>🌿 中学1年（標準採点）</option>
+              <option value="jh2">🌳 中学2年（やや辛口採点）</option>
+              <option value="jh3">🔥 中学3年（本格辛口採点）</option>
+            </select>
+          </div>
+
+          <button onclick="copyShareUrl()" id="shareUrlBtn"
+            class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold px-3 py-1.5 rounded-xl transition flex items-center gap-1"
+            title="現在の英文とレベルをセットした生徒配布用URLをコピーします">
+            <span>🔗 課題URL作成</span>
+          </button>
         </div>
       </div>
+
+      <!-- 学年・レベル別サンプルバー -->
+      <div class="bg-blue-50/60 border border-blue-100 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-slate-500 font-extrabold px-1">📚 学年サンプル：</span>
+          <button onclick="openSamplePicker('elem')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold px-2.5 py-1 rounded-lg transition">🌱 小5・6年</button>
+          <button onclick="openSamplePicker('jh1')" class="bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold px-2.5 py-1 rounded-lg transition">🌿 中学1年</button>
+          <button onclick="openSamplePicker('jh2')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold px-2.5 py-1 rounded-lg transition">🌳 中学2年</button>
+          <button onclick="openSamplePicker('jh3')" class="bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-bold px-2.5 py-1 rounded-lg transition">🔥 中学3年</button>
+        </div>
+        <button onclick="clearInput()" class="text-slate-400 hover:text-slate-600 font-bold px-2 py-1">✕ 消去</button>
+      </div>
+
+      <!-- 選択中の学年の例文リスト（サブバー） -->
+      <div id="sampleListBar" class="bg-slate-50 border border-slate-200 rounded-xl p-2 flex flex-wrap items-center gap-1.5 text-xs"></div>
 
       <!-- 2カラム：左にテキスト入力、右に単語カード -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -178,12 +214,23 @@
     <!-- 採点中ローディング -->
     <div id="loadingSection" class="hidden bg-white rounded-2xl shadow-sm border border-blue-200 p-8 text-center space-y-3">
       <div class="inline-block w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
-      <p class="font-extrabold text-blue-700 text-lg">あなたの音読データを厳密にチェックして採点中...</p>
-      <p class="text-xs text-slate-500">4つの観点すべてをシビアに評価しています</p>
+      <p class="font-extrabold text-blue-700 text-lg">選択中のレベル基準であなたの音読をチェック中...</p>
+      <p class="text-xs text-slate-500">単語ごとの発音精度・イントネーション・速さ・明瞭さを評価しています</p>
     </div>
 
     <!-- 採点結果セクション -->
     <section id="resultSection" class="hidden space-y-4">
+
+      <!-- 自己ベスト更新バナー -->
+      <div id="newRecordBanner" class="hidden bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white rounded-2xl p-4 shadow-md flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl sm:text-3xl">👑</span>
+          <div>
+            <span class="bg-yellow-300 text-indigo-950 text-[11px] font-extrabold px-2 py-0.5 rounded-full">NEW RECORD!!</span>
+            <p id="newRecordText" class="font-extrabold text-sm sm:text-base mt-0.5">今日の自己ベストスコアを更新しました！</p>
+          </div>
+        </div>
+      </div>
 
       <!-- 2回目以降の成長スペシャルカード -->
       <div id="growthBanner" class="hidden bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-white rounded-2xl p-5 shadow-lg border-2 border-yellow-200">
@@ -211,7 +258,10 @@
               </div>
             </div>
             <div>
-              <span id="rankBadge" class="inline-block bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1">GREAT!</span>
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                <span id="rankBadge" class="inline-block bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full">GREAT!</span>
+                <span id="appliedLevelBadge" class="inline-block bg-slate-100 text-slate-600 text-[11px] font-bold px-2.5 py-0.5 rounded-full"></span>
+              </div>
               <h2 id="overallSummary" class="font-extrabold text-slate-800 text-base sm:text-lg"></h2>
             </div>
           </div>
@@ -289,7 +339,7 @@
         <button onclick="closeApiModal()" class="text-slate-400 hover:text-slate-600 font-bold text-xl">&times;</button>
       </div>
       <p class="text-xs text-slate-600 leading-relaxed">
-        標準で<strong>完全無料・APIキー不要</strong>のリアルタイム音声認識＆辛口発音コーチングエンジンが動作します。個人でお持ちの Gemini API キーを使う場合のみ下に入力してください。
+        標準で<strong>完全無料・APIキー不要</strong>のリアルタイム音声認識＆レベル別発音コーチングエンジンが動作します。個人でお持ちの Gemini API キーを使う場合のみ下に入力してください。
       </p>
       <input id="apiKeyInput" type="password" placeholder="空欄のままで無料で使えます" class="w-full p-2.5 border border-slate-300 rounded-xl text-sm font-mono">
       <div class="flex justify-end gap-2">
@@ -300,13 +350,93 @@
   </div>
 
   <script>
-    const SAMPLES = {
-      intro: "Hello! My name is Ken. I like playing soccer.",
-      question: "Do you have any plans for this weekend? Let's go to the park!",
-      daily: "I usually get up at six thirty and eat breakfast with my family.",
-      speech: "English helps us talk with people from all over the world."
+    const LEVEL_SAMPLES = {
+      elem: {
+        label: "🌱 小学5・6年",
+        items: [
+          { title: "自己紹介①", text: "Hello! My name is Yuki. I am eleven years old. I like apples." },
+          { title: "好きな教科・スポーツ", text: "I like English and music. I can play basketball very well." },
+          { title: "1日の生活", text: "I get up at seven. I eat breakfast at seven thirty. I go to school at eight." }
+        ]
+      },
+      jh1: {
+        label: "🌿 中学1年",
+        items: [
+          { title: "自己紹介・部活", text: "Hello! My name is Ken. I like playing soccer. I practice it every day after school." },
+          { title: "週末の予定（疑問文）", text: "Do you have any plans for this weekend? Let's go to the park together!" },
+          { title: "日常の習慣", text: "I usually get up at six thirty and eat breakfast with my family in the kitchen." }
+        ]
+      },
+      jh2: {
+        label: "🌳 中学2年",
+        items: [
+          { title: "休日の思い出（過去形）", text: "Last Sunday, I visited my grandmother in Kyoto. We enjoyed walking around the old temples." },
+          { title: "将来の夢（不定詞）", text: "My dream is to become a doctor in the future because I want to help sick people." },
+          { title: "英語の大切さ（動名詞）", text: "Learning English is very exciting for me. It helps us talk with people from all over the world." }
+        ]
+      },
+      jh3: {
+        label: "🔥 中学3年",
+        items: [
+          { title: "異文化交流（現在完了）", text: "I have studied English for five years, and I have never been to a foreign country yet." },
+          { title: "日本の文化紹介（受動態）", text: "This traditional festival is loved by many people, and it has been held here for over three hundred years." },
+          { title: "環境スピーチ（関係代名詞）", text: "We should protect the nature that surrounds our town so that children in the future can enjoy it." }
+        ]
+      }
     };
 
+    const LEVEL_PROFILES = {
+      elem: {
+        name: "🌱 小学5・6年（やさしめ採点）",
+        basePronBonus: 18,
+        missCaps: [88, 78, 68],
+        confFloor: 0.85,
+        stdDevTarget: 13,
+        flatCap: 74,
+        volTarget: 22,
+        lowVolCap: 72,
+        wpmMin: 65,
+        wpmMax: 170
+      },
+      jh1: {
+        name: "🌿 中学1年（標準採点）",
+        basePronBonus: 8,
+        missCaps: [82, 70, 58],
+        confFloor: 0.78,
+        stdDevTarget: 17,
+        flatCap: 66,
+        volTarget: 28,
+        lowVolCap: 64,
+        wpmMin: 75,
+        wpmMax: 160
+      },
+      jh2: {
+        name: "🌳 中学2年（やや辛口採点）",
+        basePronBonus: 2,
+        missCaps: [78, 66, 52],
+        confFloor: 0.74,
+        stdDevTarget: 20,
+        flatCap: 58,
+        volTarget: 33,
+        lowVolCap: 56,
+        wpmMin: 82,
+        wpmMax: 152
+      },
+      jh3: {
+        name: "🔥 中学3年（本格辛口採点）",
+        basePronBonus: 0,
+        missCaps: [74, 62, 48],
+        confFloor: 0.70,
+        stdDevTarget: 23,
+        flatCap: 52,
+        volTarget: 37,
+        lowVolCap: 52,
+        wpmMin: 88,
+        wpmMax: 145
+      }
+    };
+
+    let currentSampleGrade = 'jh1';
     let speechRate = 1.0;
     let isRecording = false;
     let mediaRecorder = null;
@@ -326,8 +456,109 @@
     let lastEvaluatedText = "";
     let attemptHistory = [];
 
+    const todayKey = 'reading_stats_' + new Date().toISOString().slice(0, 10);
+    let dailyStats = { count: 0, best: 0, highCount: 0 };
+
+    function loadDailyStats() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(todayKey));
+        if (saved && typeof saved.count === 'number') {
+          dailyStats = saved;
+        }
+      } catch (e) {}
+      renderDailyStats();
+    }
+
+    function updateDailyStats(newScore) {
+      const isNewBest = newScore > dailyStats.best && newScore > 10;
+      dailyStats.count += 1;
+      if (newScore > dailyStats.best) dailyStats.best = newScore;
+      if (newScore >= 90) dailyStats.highCount += 1;
+      try {
+        localStorage.setItem(todayKey, JSON.stringify(dailyStats));
+      } catch (e) {}
+      renderDailyStats();
+      return isNewBest;
+    }
+
+    function renderDailyStats() {
+      document.getElementById('statCount').textContent = dailyStats.count;
+      document.getElementById('statBest').textContent = dailyStats.best > 0 ? dailyStats.best : '--';
+      document.getElementById('statHigh').textContent = dailyStats.highCount;
+    }
+
     const englishInput = document.getElementById('englishInput');
     const wordChipsContainer = document.getElementById('wordChipsContainer');
+
+    function openSamplePicker(grade) {
+      currentSampleGrade = grade;
+      document.getElementById('levelSelect').value = grade;
+      renderSampleListBar();
+    }
+
+    function renderSampleListBar() {
+      const bar = document.getElementById('sampleListBar');
+      const group = LEVEL_SAMPLES[currentSampleGrade] || LEVEL_SAMPLES.jh1;
+      bar.innerHTML = `<span class="font-extrabold text-slate-600 mr-1">${group.label} の例文：</span>`;
+      group.items.forEach((item, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bg-white hover:bg-blue-600 hover:text-white text-slate-700 border border-slate-300 font-bold px-2.5 py-1 rounded-lg transition shadow-2xs';
+        btn.textContent = ['①', '②', '③'][idx] ? `${['①', '②', '③'][idx]} ${item.title}` : item.title;
+        btn.onclick = () => {
+          englishInput.value = item.text;
+          attemptHistory = [];
+          updateAttemptBadge();
+          renderWordChips();
+          document.getElementById('resultSection').classList.add('hidden');
+        };
+        bar.appendChild(btn);
+      });
+    }
+
+    function onLevelChange() {
+      const lv = document.getElementById('levelSelect').value;
+      currentSampleGrade = lv;
+      renderSampleListBar();
+    }
+
+    function copyShareUrl() {
+      const text = englishInput.value.trim();
+      const lv = document.getElementById('levelSelect').value;
+      const baseUrl = window.location.origin + window.location.pathname;
+      const params = new URLSearchParams();
+      if (text) params.set('text', text);
+      if (lv) params.set('lv', lv);
+      const shareUrl = `${baseUrl}?${params.toString()}`;
+
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        const btn = document.getElementById('shareUrlBtn');
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<span>✅ URLコピー完了！</span>';
+        btn.classList.replace('bg-indigo-50', 'bg-emerald-100');
+        btn.classList.replace('text-indigo-700', 'text-emerald-800');
+        setTimeout(() => {
+          btn.innerHTML = orig;
+          btn.classList.replace('bg-emerald-100', 'bg-indigo-50');
+          btn.classList.replace('text-emerald-800', 'text-indigo-700');
+        }, 2500);
+      }).catch(() => {
+        prompt('以下の課題URLをコピーして生徒に共有してください：', shareUrl);
+      });
+    }
+
+    function applyUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const sharedText = params.get('text');
+      const sharedLv = params.get('lv');
+      if (sharedLv && LEVEL_PROFILES[sharedLv]) {
+        currentSampleGrade = sharedLv;
+        document.getElementById('levelSelect').value = sharedLv;
+      }
+      if (sharedText) {
+        englishInput.value = sharedText;
+      }
+    }
 
     function renderWordChips() {
       const text = englishInput.value.trim();
@@ -352,14 +583,6 @@
         updateAttemptBadge();
       }
     });
-
-    function setSample(key) {
-      englishInput.value = SAMPLES[key];
-      attemptHistory = [];
-      updateAttemptBadge();
-      renderWordChips();
-      document.getElementById('resultSection').classList.add('hidden');
-    }
 
     function clearInput() {
       englishInput.value = '';
@@ -687,7 +910,7 @@
         }
       });
 
-      return guides;
+      return guides.slice(0, 2);
     }
 
     function findLinkingTip(targetText) {
@@ -737,7 +960,7 @@
 
       const avgConfidence = (metrics.confidences && metrics.confidences.length > 0)
         ? metrics.confidences.reduce((a, b) => a + b, 0) / metrics.confidences.length
-        : 0.78;
+        : 0.80;
 
       const samples = metrics.volumeSamples || [];
       const avgVol = samples.length ? samples.reduce((a, b) => a + b, 0) / samples.length : 0;
@@ -773,8 +996,10 @@
       };
     }
 
-    // 4観点すべてを辛口採点し、総合スコア＝4観点の純粋な加重平均にする（矛盾ゼロ）
     function generateRealAcousticResult(targetText, metrics, prevAttempt) {
+      const lvKey = document.getElementById('levelSelect').value || 'jh1';
+      const prof = LEVEL_PROFILES[lvKey] || LEVEL_PROFILES.jh1;
+
       const a = analyzeSpeechMetrics(targetText, metrics);
       const intonationGuides = getIntonationGuidance(targetText);
       const linkingTip = findLinkingTip(targetText);
@@ -782,6 +1007,7 @@
       if (a.isSilent) {
         return {
           totalScore: 5,
+          levelName: prof.name,
           overallSummary: "声が聞き取れませんでした。マイクに近づいて、ハッキリ声に出して読んでみよう！",
           pronunciation: { score: 5, comment: "音声が認識できませんでした。まずは「お手本を聞く」で発音を確かめてから声に出してみましょう。" },
           intonation: { score: 5, comment: intonationGuides[0] || "声の強弱が検出できませんでした。" },
@@ -800,107 +1026,109 @@
       const missedWords = a.wordResults.filter(w => !w.matched).map(w => w.word);
       const missedCount = missedWords.length;
 
-      // 1. 単語の発音（配点50%：シビアな実力評価）
-      const clarityMultiplier = Math.min(1.0, Math.max(0.72, a.avgConfidence));
-      let pronScore = Math.round(a.matchRatio * 100 * clarityMultiplier);
+      // 1. 単語の発音
+      const clarityMultiplier = Math.min(1.0, Math.max(prof.confFloor, a.avgConfidence));
+      let pronScore = Math.round(a.matchRatio * 100 * clarityMultiplier + prof.basePronBonus * a.matchRatio);
 
       if (missedCount === 1) {
-        pronScore = Math.min(76, pronScore);
+        pronScore = Math.min(prof.missCaps[0], pronScore);
       } else if (missedCount === 2) {
-        pronScore = Math.min(64, pronScore);
+        pronScore = Math.min(prof.missCaps[1], pronScore);
       } else if (missedCount >= 3) {
-        pronScore = Math.min(50, pronScore);
+        pronScore = Math.min(prof.missCaps[2], pronScore);
       }
 
-      if (a.extraWordsCount > 0) {
-        pronScore = Math.max(10, pronScore - a.extraWordsCount * 4);
+      if (a.extraWordsCount > 0 && lvKey !== 'elem') {
+        pronScore = Math.max(15, pronScore - a.extraWordsCount * (lvKey === 'jh3' ? 4 : 2));
       }
       if (a.spokenText.length === 0 && a.maxVol >= 10) {
-        pronScore = 15;
+        pronScore = lvKey === 'elem' ? 35 : 15;
       }
       pronScore = Math.max(10, Math.min(100, pronScore));
 
       let pronComment = "";
       if (missedCount === 0 && pronScore >= 92) {
-        pronComment = `全${a.totalWords}単語すべて正確に英語として認識されました！発音の精度が非常に高いです。`;
+        pronComment = `全${a.totalWords}単語すべて正確に英語として認識されました！素晴らしい発音精度です。`;
       } else if (missedCount === 0) {
-        pronComment = `全${a.totalWords}単語とも認識されましたが、いくつかの単語で少し発音が曖昧な箇所がありました。母音・子音をもっとハッキリさせると95点以上が狙えます！`;
+        pronComment = `全${a.totalWords}単語とも認識されました！さらに母音・子音をハッキリさせると95点以上が狙えます。`;
       } else if (missedCount === 1) {
         const targetTip = getWordPronunciationTip(missedWords[0]);
-        pronComment = `${a.totalWords}単語中${a.matchedCount}単語は合格ですが、「${missedWords[0]}」の発音が正しく聞き取れませんでした。${targetTip}`;
+        pronComment = `${a.totalWords}単語中${a.matchedCount}単語は合格です！「${missedWords[0]}」を直せば一気に点数が伸びます。${targetTip}`;
       } else {
         const targetTip = getWordPronunciationTip(missedWords[0]);
-        pronComment = `${a.totalWords}単語中${missedCount}単語（「${missedWords.slice(0, 3).join(' / ')}」など）が正しく認識されませんでした。${targetTip}`;
+        pronComment = `${a.totalWords}単語中${missedCount}単語（「${missedWords.slice(0, 3).join(' / ')}」など）が聞き取れませんでした。${targetTip}`;
       }
 
-      // 2. イントネーション（配点15%：辛口判定 — 抑揚のメリハリと発音正確度の両方が必須）
-      const dynamicRatio = Math.min(1.0, a.stdDev / 22); // 標準偏差22以上で満点基準
-      let intoScore = Math.round((dynamicRatio * 75 + 25) * Math.pow(a.matchRatio, 1.1));
-      if (a.stdDev < 9) {
-        intoScore = Math.min(55, intoScore); // 平坦な棒読みは55点以下
+      // 2. イントネーション
+      const dynamicRatio = Math.min(1.0, a.stdDev / prof.stdDevTarget);
+      const matchExponent = lvKey === 'elem' ? 0.5 : (lvKey === 'jh1' ? 0.8 : 1.1);
+      let intoScore = Math.round((dynamicRatio * 68 + 32) * Math.pow(a.matchRatio, matchExponent));
+      if (a.stdDev < 8) {
+        intoScore = Math.min(prof.flatCap, intoScore);
       }
-      if (missedCount > 0) {
-        intoScore = Math.min(76, intoScore); // 発音ミスがある場合は抑揚も76点以下
+      if (missedCount > 0 && lvKey !== 'elem') {
+        intoScore = Math.min(prof.missCaps[0], intoScore);
       }
-      intoScore = Math.max(10, Math.min(98, intoScore));
+      intoScore = Math.max(15, Math.min(98, intoScore));
 
       const mainIntoGuide = intonationGuides.join(' ');
       let intoComment = "";
-      if (a.stdDev < 9) {
-        intoComment = `声の高さ・強さに変化が少なく平坦（棒読み）なため厳しく減点しています。${mainIntoGuide}`;
+      if (a.stdDev < 8) {
+        intoComment = `声の強さに変化が少なく平坦になりがちです。${mainIntoGuide}`;
       } else if (intoScore < 78) {
         intoComment = `もう少し文中の大切な単語を強く、語尾の上げ下げを大きく表現しましょう。${mainIntoGuide}`;
       } else {
         intoComment = `声に自然な強弱とメリハリがあり、英語らしい抑揚が表現できています！さらに磨くには、${mainIntoGuide}`;
       }
 
-      // 3. 読みの速さ・リズム（配点15%：辛口判定 — 理想110〜130WPMからズレると厳しく減点）
+      // 3. 読みの速さ・リズム
       let speedScore = 95;
       let speedComment = "";
-      if (a.matchRatio < 0.6) {
-        speedScore = Math.max(15, Math.round(a.matchRatio * 80));
-        speedComment = "正しく読めていない単語が多く、途中でつっかえているため厳しい評価です。まずは「ゆっくり」で正確に読む練習をしましょう。";
-      } else if (a.wpm > 150) {
-        const over = a.wpm - 150;
-        speedScore = Math.max(30, 74 - Math.round(over * 0.6));
-        speedComment = `早口すぎます（目安: 約${a.wpm}語/分）。急いで読むと発音が崩れて減点になります。お手本の「ふつう」と同じ速さまで落としましょう。`;
-      } else if (a.wpm < 85) {
-        const under = 85 - a.wpm;
-        speedScore = Math.max(30, 74 - Math.round(under * 0.7));
-        speedComment = `読むペースが遅く（目安: 約${a.wpm}語/分）、単語ごとに途切れています。文のまとまりを意識してもう少しテンポよく読みましょう。`;
+      if (a.matchRatio < 0.5) {
+        speedScore = Math.max(20, Math.round(a.matchRatio * (lvKey === 'elem' ? 105 : 80)));
+        speedComment = "途中でつっかえている箇所があるため、まずは「ゆっくり」で正確に読む練習をしましょう。";
+      } else if (a.wpm > prof.wpmMax) {
+        const over = a.wpm - prof.wpmMax;
+        speedScore = Math.max(35, (lvKey === 'elem' ? 84 : 74) - Math.round(over * 0.55));
+        speedComment = `少し早口（目安: 約${a.wpm}語/分）になっています。お手本の「ふつう」と同じ速さまで落とすと発音が安定します。`;
+      } else if (a.wpm < prof.wpmMin) {
+        const under = prof.wpmMin - a.wpm;
+        speedScore = Math.max(35, (lvKey === 'elem' ? 84 : 74) - Math.round(under * 0.65));
+        speedComment = `読むペースがゆっくりめ（目安: 約${a.wpm}語/分）で単語ごとに途切れています。文のまとまりを意識してテンポよく読みましょう。`;
       } else {
         const distFromIdeal = Math.abs(120 - a.wpm);
-        speedScore = Math.round((96 - distFromIdeal * 0.6) * Math.pow(a.matchRatio, 0.8));
-        if (missedCount > 0) speedScore = Math.min(76, speedScore);
+        const penaltyRate = lvKey === 'elem' ? 0.3 : (lvKey === 'jh3' ? 0.6 : 0.45);
+        speedScore = Math.round((97 - distFromIdeal * penaltyRate) * Math.pow(a.matchRatio, lvKey === 'elem' ? 0.4 : 0.8));
+        if (missedCount > 0 && lvKey !== 'elem') speedScore = Math.min(prof.missCaps[0], speedScore);
         speedComment = speedScore >= 80
           ? `ちょうど良いテンポ（目安: 約${a.wpm}語/分）で、聞き手が内容を理解しやすい安定したリズムです！`
-          : `テンポ（目安: 約${a.wpm}語/分）は悪くありませんが、途中で迷いや不自然な間があり減点しています。`;
+          : `テンポ（目安: 約${a.wpm}語/分）は悪くありませんが、途中で少し迷いや間がありました。`;
       }
-      speedScore = Math.max(10, Math.min(98, speedScore));
+      speedScore = Math.max(15, Math.min(98, speedScore));
 
-      // 4. わかりやすさ（配点20%：辛口判定 — 十分な声量と高い発音一致率が必須）
-      const volRatio = Math.min(1.0, a.avgVol / 36);
-      let clarityScore = Math.round((volRatio * 65 + 35) * Math.pow(a.matchRatio, 1.1));
-      if (a.avgVol < 16) {
-        clarityScore = Math.min(54, clarityScore); // 声が小さい場合は54点以下
+      // 4. わかりやすさ
+      const volRatio = Math.min(1.0, a.avgVol / prof.volTarget);
+      let clarityScore = Math.round((volRatio * 60 + 40) * Math.pow(a.matchRatio, matchExponent));
+      if (a.avgVol < 15) {
+        clarityScore = Math.min(prof.lowVolCap, clarityScore);
       }
-      if (missedCount > 0) {
-        clarityScore = Math.min(76, clarityScore); // 聞き取れない単語がある場合は76点以下
+      if (missedCount > 0 && lvKey !== 'elem') {
+        clarityScore = Math.min(prof.missCaps[0], clarityScore);
       }
-      clarityScore = Math.max(10, Math.min(100, clarityScore));
+      clarityScore = Math.max(15, Math.min(100, clarityScore));
 
       let clarityComment = "";
-      if (a.avgVol < 16) {
-        clarityComment = "声が小さくボソボソと聞こえるため厳しい評価です。口を大きく開けて、声量を1.5倍にしてハキハキ読もう！";
+      if (a.avgVol < 15) {
+        clarityComment = "声が少し小さめでした。口を大きく開けて、相手にはっきり届けるつもりでハキハキ読もう！";
       } else if (missedCount > 0) {
         clarityComment = `声の大きさは出ていますが、聞き取れない単語（「${missedWords[0]}」など）があるため意味が伝わりにくくなっています。`;
       } else if (clarityScore < 80) {
-        clarityComment = "概ね伝わりますが、もう少し一語一語の語尾までハッキリ発音するとさらに聞き取りやすくなります。";
+        clarityComment = "概ね伝わりますが、語尾の子音までハッキリ発音するとさらに聞き取りやすくなります。";
       } else {
         clarityComment = "声の大きさ・口の動きともにしっかりしており、聞き手にとって非常にクリアで分かりやすい音読です！";
       }
 
-      // 総合スコア＝4観点の純粋な加重平均（キャップなし・計算と表示が完全一致）
+      // 総合スコア＝4観点の加重平均
       const totalScore = Math.round(
         pronScore * 0.50 +
         intoScore * 0.15 +
@@ -910,15 +1138,17 @@
 
       let overallSummary = "";
       if (totalScore >= 90) overallSummary = "文句なしの素晴らしい音読です！全単語を正確に発音し、抑揚・リズムも高水準です！";
-      else if (totalScore >= 80) overallSummary = "よく読めています！4観点すべてで合格ラインの80点台突破です。あと少し磨けば90点台が見えてきます！";
-      else if (totalScore >= 65) overallSummary = "惜しい！もう少しで80点台です。減点された観点とオレンジ色の単語を直して再挑戦しよう！";
-      else if (totalScore >= 45) overallSummary = "まだまだ伸びしろがあります！聞き取れなかった単語が多いため、まずは単語ボタンでお手本の音を確認してから再挑戦しよう。";
-      else overallSummary = "厳しい結果ですが、ここがスタートです！まずは「ゆっくり」お手本を聞いて、1語ずつハッキリ発音する練習をしよう！";
+      else if (totalScore >= 80) overallSummary = "よく読めています！80点台突破です。あと少し抑揚と発音のキレを磨けば90点台が見えてきます！";
+      else if (totalScore >= 65) overallSummary = lvKey === 'elem'
+        ? "ナイスチャレンジ！しっかり声に出して読めました。オレンジ色の単語を練習するとさらに点数が上がるよ！"
+        : "惜しい！もう少しで80点台です。減点された観点とオレンジ色の単語を直して再挑戦しよう！";
+      else if (totalScore >= 45) overallSummary = "まだまだ伸びしろがあります！まずは単語ボタンでお手本の音を確認してから再挑戦しよう。";
+      else overallSummary = "ここがスタートです！まずは「ゆっくり」お手本を聞いて、1語ずつハッキリ発音する練習をしよう！";
 
       const coachingItems = [];
       if (missedWords.length > 0) {
         missedWords.slice(0, 2).forEach(mw => {
-          coachingItems.push(`【発音の修正】${getWordPronunciationTip(mw)}`);
+          coachingItems.push(`【発音のコツ】${getWordPronunciationTip(mw)}`);
         });
       }
       intonationGuides.forEach(ig => {
@@ -927,10 +1157,10 @@
       if (linkingTip) {
         coachingItems.push(linkingTip);
       }
-      if (a.wpm > 150) {
-        coachingItems.push("【スピード注意】早口すぎて減点されています。お手本の「ふつう」と同じ速さに合わせて一呼吸おきながら読みましょう。");
-      } else if (a.avgVol < 16) {
-        coachingItems.push("【声量アップ】声が小さくて減点されています。語尾まで息が続くように、お腹からしっかり声を出しましょう。");
+      if (a.wpm > prof.wpmMax) {
+        coachingItems.push("【スピード調整】早口になりすぎています。お手本の「ふつう」と同じ速さに合わせて一呼吸おきながら読みましょう。");
+      } else if (a.avgVol < 15) {
+        coachingItems.push("【声量アップ】語尾まで息が続くように、お腹からしっかり声を出して読んでみましょう。");
       }
 
       let growthPraise = "";
@@ -944,14 +1174,15 @@
           if (intoScore > prevAttempt.intonation.score) improvedParts.push(`抑揚のつけ方（${prevAttempt.intonation.score}点→${intoScore}点）`);
 
           const detailText = improvedParts.length > 0 ? `特に${improvedParts.join('と')}がしっかり伸びています！` : "";
-          growthPraise = `やったー！！大成長です！！辛口採点の中で、前回の${prevAttempt.totalScore}点から【${totalScore}点（+${diff}点アップ）】へ見事にランクアップしましたね！${detailText} 課題を直そうとした努力がしっかり結果に出ています！！`;
+          growthPraise = `やったー！！大成長です！！前回の${prevAttempt.totalScore}点から一気に【${totalScore}点（+${diff}点アップ）】へレベルアップしましたね！${detailText} 課題を直そうとした努力がしっかり結果に出ています！！`;
         } else if (diff === 0 && totalScore >= 85) {
-          growthPraise = `すごい実力！！厳しい基準の中で、前回に続いて${totalScore}点の高スコアをバッチリキープしました！高いレベルで安定していますよ！！`;
+          growthPraise = `すごい実力！！前回に続いて${totalScore}点の高スコアをバッチリキープしました！高いレベルで安定していますよ！！`;
         }
       }
 
       return {
         totalScore,
+        levelName: prof.name,
         overallSummary,
         pronunciation: { score: pronScore, comment: pronComment },
         intonation: { score: intoScore, comment: intoComment },
@@ -970,6 +1201,8 @@
       document.getElementById('resultSection').classList.add('hidden');
 
       const apiKey = localStorage.getItem('gemini_api_key') || '';
+      const lvKey = document.getElementById('levelSelect').value || 'jh1';
+      const prof = LEVEL_PROFILES[lvKey] || LEVEL_PROFILES.jh1;
       const isRetry = (lastEvaluatedText === targetText && attemptHistory.length > 0);
       const prevAttempt = isRetry ? attemptHistory[attemptHistory.length - 1] : null;
       const localAnalysis = analyzeSpeechMetrics(targetText, metrics);
@@ -978,9 +1211,15 @@
         let result;
         if (apiKey) {
           const base64Audio = await blobToBase64(audioBlob);
-          const prompt = `あなたは日本の小・中学校の英語授業をサポートする、指導は丁寧だが採点基準は非常に厳しい（辛口の）英語リーディング・コーチです。
-児童生徒がお手本の英文を音読した実際の音声データを厳密に聴いて採点し、以下のJSON形式のみで出力してください。
-※4観点（発音・イントネーション・速さ・わかりやすさ）のそれぞれを厳格に採点し、totalScore は4観点の加重平均（発音50%・抑揚15%・速さ15%・わかりやすさ20%）と一致させてください。1単語でも発音ミスがあれば各観点も76点以下に厳しく評価してください。
+          const strictnessNote = lvKey === 'elem'
+            ? "対象は日本の小学5・6年生です。意欲を高めるため、基礎点を高めにして優しめに採点してください。"
+            : lvKey === 'jh3'
+              ? "対象は中学3年生です。入試・スピーチレベルとして非常に厳しい（辛口の）基準で採点してください。"
+              : `対象は${prof.name}です。レベルに応じた厳しさで採点してください。`;
+
+          const prompt = `あなたは日本の小・中学校の英語授業をサポートする英語リーディング・コーチです。
+${strictnessNote}
+4観点（発音・イントネーション・速さ・わかりやすさ）を評価し、totalScore は4観点の加重平均（発音50%・抑揚15%・速さ15%・わかりやすさ20%）と一致させてください。
 
 【お手本の英文】
 "${targetText}"
@@ -998,7 +1237,7 @@ ${prevAttempt ? `【前回の記録（今回で${attemptHistory.length + 1}回�
   "speed": { "score": 0〜100, "comment": "読みの速さや間の取り方についての評価" },
   "clarity": { "score": 0〜100, "comment": "聞き取りやすさ・声の明瞭さについての評価" },
   "coachingItems": [
-    "【発音の修正】具体的な単語の発音方法の助言",
+    "【発音のコツ】具体的な単語の発音方法の助言",
     "【イントネーション】具体的な抑揚のつけ方の助言"
   ],
   "growthPraise": "前回より実際に良くなった点がある場合のみ大げさに褒めるコメント（なければ空文字）"
@@ -1028,6 +1267,7 @@ ${prevAttempt ? `【前回の記録（今回で${attemptHistory.length + 1}回�
             result.speed.score * 0.15 +
             result.clarity.score * 0.20
           );
+          result.levelName = prof.name;
           result.wordResults = localAnalysis.wordResults;
           result.spokenText = localAnalysis.spokenText;
         } else {
@@ -1056,14 +1296,24 @@ ${prevAttempt ? `【前回の記録（今回で${attemptHistory.length + 1}回�
       attemptHistory.push(res);
       updateAttemptBadge();
 
+      const isNewRecord = updateDailyStats(res.totalScore);
+      const recordBanner = document.getElementById('newRecordBanner');
+      if (isNewRecord) {
+        recordBanner.classList.remove('hidden');
+        document.getElementById('newRecordText').textContent = `今日の自己ベストスコア【${res.totalScore}点】を達成しました！おめでとう！！`;
+      } else {
+        recordBanner.classList.add('hidden');
+      }
+
       document.getElementById('totalScore').textContent = res.totalScore;
       document.getElementById('overallSummary').textContent = res.overallSummary;
+      document.getElementById('appliedLevelBadge').textContent = res.levelName || '';
 
       const badge = document.getElementById('rankBadge');
-      if (res.totalScore >= 90) { badge.textContent = 'EXCELLENT!! 🏆'; badge.className = 'inline-block bg-amber-100 text-amber-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1'; }
-      else if (res.totalScore >= 80) { badge.textContent = 'GREAT JOB! ✨'; badge.className = 'inline-block bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1'; }
-      else if (res.totalScore >= 65) { badge.textContent = 'GOOD TRY! 👍'; badge.className = 'inline-block bg-blue-100 text-blue-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1'; }
-      else { badge.textContent = 'KEEP PRACTICING! 🔥'; badge.className = 'inline-block bg-rose-100 text-rose-800 text-xs font-extrabold px-3 py-1 rounded-full mb-1'; }
+      if (res.totalScore >= 90) { badge.textContent = 'EXCELLENT!! 🏆'; badge.className = 'inline-block bg-amber-100 text-amber-800 text-xs font-extrabold px-3 py-1 rounded-full'; }
+      else if (res.totalScore >= 80) { badge.textContent = 'GREAT JOB! ✨'; badge.className = 'inline-block bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full'; }
+      else if (res.totalScore >= 65) { badge.textContent = 'GOOD TRY! 👍'; badge.className = 'inline-block bg-blue-100 text-blue-800 text-xs font-extrabold px-3 py-1 rounded-full'; }
+      else { badge.textContent = 'KEEP PRACTICING! 🔥'; badge.className = 'inline-block bg-rose-100 text-rose-800 text-xs font-extrabold px-3 py-1 rounded-full'; }
 
       const matchContainer = document.getElementById('wordMatchChips');
       matchContainer.innerHTML = '';
@@ -1152,6 +1402,9 @@ ${prevAttempt ? `【前回の記録（今回で${attemptHistory.length + 1}回�
     }
 
     window.speechSynthesis.onvoiceschanged = () => {};
+    applyUrlParams();
+    loadDailyStats();
+    renderSampleListBar();
     renderWordChips();
   </script>
 </body>
